@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyApuesta — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #0a0d14;
+      --surface:  #111827;
+      --surface2: #1a2235;
+      --border:   #1f2d45;
+      --accent:   #00d4aa;
+      --accent2:  #7c3aed;
+      --gold:     #f59e0b;
+      --danger:   #ef4444;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --green:    #10b981;
+      --radius:   12px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    /* HEADER */
+    header {
+      background:linear-gradient(135deg,var(--surface) 0%,#0f1a2e 100%);
+      border-bottom:1px solid var(--border); padding:0 32px; height:64px;
+      display:flex; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:100; backdrop-filter:blur(12px);
+    }
+    .logo { display:flex; align-items:center; gap:12px; font-size:20px; font-weight:800;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; letter-spacing:-0.5px; }
+    .logo-icon { font-size:28px; -webkit-text-fill-color:initial; }
+    .header-right { display:flex; align-items:center; gap:16px; }
+    .ws-badge { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:500; color:var(--muted); }
+    .ws-dot { width:8px; height:8px; border-radius:50%; background:var(--danger); transition:background 0.3s; }
+    .ws-dot.connected { background:var(--green); box-shadow:0 0 8px var(--green); }
+    .scan-btn {
+      background:linear-gradient(135deg,var(--accent),#00b894); color:#000; border:none; border-radius:10px;
+      padding:12px 28px; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s;
+      display:flex; align-items:center; gap:8px;
+    }
+    .scan-btn:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(0,212,170,0.35); }
+    .scan-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; box-shadow:none; }
+    .spin { display:inline-block; animation:spin 1s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* LAYOUT */
+    .container { max-width:1200px; margin:0 auto; padding:28px 24px; }
+
+    /* STATS */
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:28px; }
+    .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 24px; transition:border-color 0.2s,transform 0.2s; }
+    .stat-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+    .stat-label { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+    .stat-value { font-size:32px; font-weight:800; line-height:1; }
+    .stat-value.accent { color:var(--accent); }
+    .stat-value.gold   { color:var(--gold); }
+    .stat-value.purple { color:#a78bfa; }
+    .stat-value.green  { color:var(--green); }
+    .stat-sub { font-size:12px; color:var(--muted); margin-top:6px; }
+
+    /* PANEL */
+    .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:20px; }
+    .panel-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .panel-title { font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px; }
+    .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:100px; background:var(--surface2); color:var(--accent); }
+
+    /* SUREBET CARD — Diseño nuevo legible */
+    .alert-card { padding:20px; border-bottom:1px solid var(--border); animation:slideIn 0.35s ease; }
+    .alert-card:last-child { border-bottom:none; }
+    @keyframes slideIn { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:none} }
+
+    .alert-matchup { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+    .match-names { font-size:16px; font-weight:700; flex:1; }
+    .match-names em { font-style:normal; color:var(--muted); font-weight:400; margin:0 4px; }
+    .profit-badge { background:rgba(16,185,129,0.15); color:var(--green); font-size:15px; font-weight:800;
+      padding:4px 12px; border-radius:8px; border:1px solid rgba(16,185,129,0.3); white-space:nowrap; }
+
+    .alert-meta { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:14px; }
+
+    .card-explain {
+      background:rgba(0,212,170,0.06); border:1px solid rgba(0,212,170,0.15); border-radius:8px;
+      padding:10px 14px; font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;
+    }
+    .card-explain strong { color:var(--text); }
+
+    /* BET TABLE */
+    .bet-table { border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+    .bet-table-header {
+      display:grid; grid-template-columns:1.5fr 1.5fr 1fr 1.5fr;
+      background:var(--surface2); padding:8px 14px;
+      font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px;
+    }
+    .bet-row {
+      display:grid; grid-template-columns:1.5fr 1.5fr 1fr 1.5fr;
+      padding:12px 14px; border-top:1px solid var(--border);
+      font-size:13px; align-items:center; transition:background 0.15s;
+    }
+    .bet-row:hover { background:var(--surface2); }
+    .bet-outcome { font-weight:600; }
+    .bet-book { color:var(--muted); font-size:12px; }
+    .bet-odd { color:var(--accent); }
+    .bet-odd strong { font-size:15px; font-weight:800; }
+    .bet-stake { color:var(--text); }
+    .bet-stake strong { font-weight:700; }
+
+    /* SUMMARY ROW */
+    .summary-row {
+      display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+      background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.15);
+      border-radius:10px; padding:14px 18px;
+    }
+    .sum-item { flex:1; min-width:120px; }
+    .sum-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+    .sum-val { font-size:15px; font-weight:700; }
+    .sum-val.highlight { color:var(--accent); }
+    .sum-val.profit { color:var(--green); font-size:16px; }
+    .sum-arrow { color:var(--muted); font-size:20px; }
+
+    /* VALUE BET */
+    .vb-card { padding:20px; border-bottom:1px solid var(--border); animation:slideIn 0.35s ease; }
+    .vb-card:last-child { border-bottom:none; }
+    .edge-badge { background:rgba(245,158,11,0.15); color:var(--gold); font-size:15px; font-weight:800;
+      padding:4px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); }
+    .vb-table { border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:12px 0; }
+    .vb-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; padding:12px 14px;
+      border-top:1px solid var(--border); font-size:13px; }
+    .vb-row:first-child { border-top:none; background:var(--surface2);
+      font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; font-weight:700; }
+
+    /* HISTORY */
+    .hist-item { padding:12px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; font-size:13px; animation:slideIn 0.3s ease; }
+    .hist-item:last-child { border-bottom:none; }
+    .hist-type { font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px;
+      text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap; }
+    .hist-type.surebet  { background:rgba(16,185,129,0.15); color:var(--green); }
+    .hist-type.valuebet { background:rgba(245,158,11,0.15); color:var(--gold); }
+    .hist-match { flex:1; font-weight:500; }
+    .hist-profit { font-weight:700; color:var(--green); }
+    .hist-time { color:var(--muted); font-size:11px; }
+
+    .sport-tag { font-size:10px; font-weight:600; padding:3px 8px; border-radius:6px;
+      background:var(--surface2); color:var(--muted); text-transform:uppercase; }
+    .sport-tag.nba      { color:#f97316; background:rgba(249,115,22,0.1); }
+    .sport-tag.football { color:#22c55e; background:rgba(34,197,94,0.1); }
+
+    /* EMPTY */
+    .empty { text-align:center; padding:48px 24px; color:var(--muted); font-size:14px; }
+    .empty-icon { font-size:40px; margin-bottom:12px; opacity:0.4; }
+    .empty-title { font-weight:600; margin-bottom:4px; }
+
+    /* TOAST */
+    #toast { position:fixed; bottom:24px; right:24px; background:var(--surface2); border:1px solid var(--accent);
+      border-radius:12px; padding:14px 20px; font-size:14px; font-weight:500; max-width:340px;
+      box-shadow:0 8px 32px rgba(0,0,0,0.5); transform:translateY(80px); opacity:0;
+      transition:all 0.3s; z-index:999; display:none; }
+    #toast.show { transform:none; opacity:1; display:block; }
+
+    ::-webkit-scrollbar { width:4px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="logo-icon">🎯</span>MyApuesta</div>
+  <div class="header-right">
+    <div class="ws-badge">
+      <div class="ws-dot" id="wsDot"></div>
+      <span id="wsStatus">Conectando...</span>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="triggerScan()">
+      <span id="scanIcon">⚡</span> Escanear Ahora
+    </button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Surebets Activas</div>
+      <div class="stat-value accent" id="statSurebets">—</div>
+      <div class="stat-sub">Ganancias garantizadas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Value Bets</div>
+      <div class="stat-value gold" id="statValueBets">—</div>
+      <div class="stat-sub">Con ventaja estadística</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Eventos Analizados</div>
+      <div class="stat-value purple" id="statEvents">—</div>
+      <div class="stat-sub">Este ciclo</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Créditos API</div>
+      <div class="stat-value green" id="statCredits">—</div>
+      <div class="stat-sub" id="statLastScan">Último scan: —</div>
+    </div>
+  </div>
+
+  <!-- SUREBETS PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">🎯 Surebets Detectadas <span class="badge" id="sbBadge">0</span></div>
+    </div>
+    <div id="surebetsList">
+      <div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Esperando primer scan...</div><div>Haz clic en "Escanear Ahora"</div></div>
+    </div>
+  </div>
+
+  <!-- VALUE BETS PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">💡 Value Bets <span class="badge" id="vbBadge">0</span></div>
+    </div>
+    <div id="valuebetsList">
+      <div class="empty"><div class="empty-icon">📊</div><div class="empty-title">Sin value bets detectados</div></div>
+    </div>
+  </div>
+
+  <!-- HISTORY PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">📋 Historial de Alertas <span class="badge" id="histBadge">0</span></div>
+    </div>
+    <div id="historyList">
+      <div class="empty"><div class="empty-icon">📭</div><div class="empty-title">Sin alertas aún</div></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"><span id="toastMsg"></span></div>
+
+<script>
+  let ws, surebets = [], valuebets = [], history = [];
+  const outcomeLabel = { home:'Gana Local', away:'Gana Visitante', draw:'Empate' };
+
+  // ── WebSocket ──────────────────────────────────────────────
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onopen  = () => { document.getElementById('wsDot').classList.add('connected'); document.getElementById('wsStatus').textContent = 'En vivo'; };
+    ws.onclose = () => { document.getElementById('wsDot').classList.remove('connected'); document.getElementById('wsStatus').textContent = 'Reconectando...'; setTimeout(connect, 3000); };
+    ws.onmessage = (e) => handleMessage(JSON.parse(e.data));
+  }
+
+  function handleMessage({type, data}) {
+    if (type === 'init') {
+      surebets = data.surebets || []; valuebets = data.value_bets || []; history = data.history || [];
+      updateStats(data.stats || {}, data.credits, data.last_scan); renderAll();
+      if (data.is_scanning) setScanning(true);
+    } else if (type === 'surebet') {
+      const idx = surebets.findIndex(s => s.id === data.id);
+      if (idx >= 0) surebets[idx] = data; else surebets.unshift(data);
+      history.unshift({type:'surebet', ...data}); if (history.length > 100) history.pop();
+      renderSurebets(); renderHistory();
+      showToast(`🎯 Surebet: ${data.home} vs ${data.away} — +${data.profit_pct}% garantizado`);
+    } else if (type === 'valuebet') {
+      const idx = valuebets.findIndex(v => v.id === data.id);
+      if (idx >= 0) valuebets[idx] = data; else valuebets.unshift(data);
+      history.unshift({type:'valuebet', ...data}); if (history.length > 100) history.pop();
+      renderValuebets(); renderHistory();
+      showToast(`💡 Value Bet: ${data.home} vs ${data.away} — Edge +${data.edge_pct}%`, 'gold');
+    } else if (type === 'scan_start') {
+      setScanning(true);
+    } else if (type === 'scan_complete') {
+      setScanning(false); updateStats(data, data.credits, data.last_scan);
+    } else if (type === 'scan_error') {
+      setScanning(false); showToast('Error: ' + data.message, 'red');
+    }
+  }
+
+  // ── Render Surebets ───────────────────────────────────────
+  function renderSurebets() {
+    const el = document.getElementById('surebetsList');
+    document.getElementById('sbBadge').textContent = surebets.length;
+    if (!surebets.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><div class="empty-title">Sin surebets activas</div><div>El motor está monitoreando...</div></div>';
+      return;
+    }
+    el.innerHTML = surebets.map(sb => {
+      const totalStake = Object.values(sb.stakes).reduce((a,b)=>a+b, 0);
+      const ganancia   = sb.guaranteed_return - totalStake;
+      const betRows = Object.entries(sb.best_odds).map(([outcome, d]) => {
+        const amt = sb.stakes[outcome] || 0;
+        return `<div class="bet-row">
+          <div class="bet-outcome">${outcomeLabel[outcome] || outcome}</div>
+          <div class="bet-book">📌 ${d.bookmaker}</div>
+          <div class="bet-odd">Cuota <strong>${d.odd}</strong></div>
+          <div class="bet-stake">Apostá <strong>$${Number(amt).toLocaleString('es-CO')} COP</strong></div>
+        </div>`;
+      }).join('');
+
+      return `<div class="alert-card">
+        <div class="alert-matchup">
+          <span class="sport-tag ${sb.sport}">${sb.sport==='nba'?'NBA':'Fútbol'}</span>
+          <span class="match-names">${sb.home} <em>vs</em> ${sb.away}</span>
+          <span class="profit-badge">+${sb.profit_pct}% garantizado</span>
+        </div>
+        <div class="alert-meta">
+          <span>📅 ${sb.date}</span>
+          <span>🏷 Mercado: ${sb.market}</span>
+          <span>🕐 ${sb.detected_at}</span>
+        </div>
+        <div class="card-explain">
+          💡 <strong>¿Cómo funciona?</strong> Apostá en <strong>${Object.keys(sb.best_odds).length} casas diferentes</strong> al mismo tiempo con los montos indicados.
+          Sin importar el resultado del partido, siempre cobrás <strong>$${Number(sb.guaranteed_return).toLocaleString('es-CO')} COP</strong>.
+        </div>
+        <div class="bet-table">
+          <div class="bet-table-header"><span>Resultado</span><span>Casa de apuestas</span><span>Cuota</span><span>Monto a apostar</span></div>
+          ${betRows}
+        </div>
+        <div class="summary-row">
+          <div class="sum-item"><div class="sum-label">Total que invertís</div><div class="sum-val">$${Number(totalStake).toLocaleString('es-CO')} COP</div></div>
+          <div class="sum-arrow">→</div>
+          <div class="sum-item"><div class="sum-label">Siempre cobrás</div><div class="sum-val highlight">$${Number(sb.guaranteed_return).toLocaleString('es-CO')} COP</div></div>
+          <div class="sum-arrow">→</div>
+          <div class="sum-item"><div class="sum-label">Ganancia neta</div><div class="sum-val profit">+$${Number(ganancia).toLocaleString('es-CO')} COP (+${sb.profit_pct}%)</div></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Render Value Bets ─────────────────────────────────────
+  function renderValuebets() {
+    const el = document.getElementById('valuebetsList');
+    document.getElementById('vbBadge').textContent = valuebets.length;
+    if (!valuebets.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">📊</div><div class="empty-title">Sin value bets detectados</div></div>';
+      return;
+    }
+    el.innerHTML = valuebets.map(vb => `
+      <div class="vb-card">
+        <div class="alert-matchup">
+          <span class="sport-tag ${vb.sport}">${vb.sport==='nba'?'NBA':'Fútbol'}</span>
+          <span class="match-names">${vb.home} <em>vs</em> ${vb.away}</span>
+          <span class="edge-badge">+${vb.edge_pct}% ventaja</span>
+        </div>
+        <div class="alert-meta">
+          <span>🏦 Casa: ${vb.bookmaker}</span>
+          <span>🎲 Apostar a: ${outcomeLabel[vb.outcome]||vb.outcome}</span>
+          <span>📊 Cuota ofrecida: ${vb.odd}</span>
+          <span>🕐 ${vb.detected_at}</span>
+        </div>
+        <div class="summary-row" style="margin-top:10px">
+          <div class="sum-item"><div class="sum-label">Fracción Kelly</div><div class="sum-val">${(vb.kelly_fraction*100).toFixed(1)}% del capital</div></div>
+          <div class="sum-arrow">→</div>
+          <div class="sum-item"><div class="sum-label">Monto sugerido</div><div class="sum-val highlight">$${Number(vb.kelly_stake).toLocaleString('es-CO')} COP</div></div>
+          <div class="sum-arrow">→</div>
+          <div class="sum-item"><div class="sum-label">Ventaja estadística</div><div class="sum-val profit">+${vb.edge_pct}% edge</div></div>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── Render History ────────────────────────────────────────
+  function renderHistory() {
+    const el = document.getElementById('historyList');
+    document.getElementById('histBadge').textContent = history.length;
+    if (!history.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">Sin alertas aún</div></div>';
+      return;
+    }
+    el.innerHTML = history.slice(0,30).map(h => `
+      <div class="hist-item">
+        <span class="hist-type ${h.type}">${h.type==='surebet'?'Surebet':'Value Bet'}</span>
+        <span class="hist-match">${h.home} vs ${h.away}</span>
+        <span class="hist-profit">${h.type==='surebet'?'+'+h.profit_pct+'%':'+'+h.edge_pct+'% edge'}</span>
+        <span class="hist-time">${h.detected_at}</span>
+      </div>`).join('');
+  }
+
+  function renderAll() { renderSurebets(); renderValuebets(); renderHistory(); }
+
+  // ── Stats ─────────────────────────────────────────────────
+  function updateStats(stats, credits, lastScan) {
+    if (stats.surebets  !== undefined) document.getElementById('statSurebets').textContent  = stats.surebets;
+    if (stats.value_bets!== undefined) document.getElementById('statValueBets').textContent = stats.value_bets;
+    if (stats.events    !== undefined) document.getElementById('statEvents').textContent    = stats.events;
+    if (credits >= 0) document.getElementById('statCredits').textContent = credits + '/500';
+    if (lastScan)     document.getElementById('statLastScan').textContent = 'Último scan: ' + lastScan;
+  }
+
+  async function triggerScan() { await fetch('/api/scan', {method:'POST'}); }
+  function setScanning(s) {
+    document.getElementById('scanBtn').disabled = s;
+    const icon = document.getElementById('scanIcon');
+    icon.textContent = s ? '⏳' : '⚡'; icon.className = s ? 'spin' : '';
+  }
+
+  let toastTimer;
+  function showToast(msg, color='accent') {
+    const el = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    el.style.borderColor = color==='gold'?'var(--gold)':color==='red'?'var(--danger)':'var(--accent)';
+    el.classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>el.classList.remove('show'), 5000);
+  }
+
+  connect();
+</script>
+</body>
+</html>
